@@ -28,6 +28,9 @@ goto waitnet
 :online
 dotnet run -c Release >> "%LOG%" 2>&1
 if errorlevel 1 (
+    rem What a broken run left half-written goes back to what is published:
+    rem the next run's guard compares with these files.
+    git checkout -- docs/data >> "%LOG%" 2>&1
     echo Generator failed, nothing published. >> "%LOG%"
     %NOTIFY% genfail
     exit /b 1
@@ -47,5 +50,14 @@ if errorlevel 1 (
     %NOTIFY% pushfail
     exit /b 1
 )
+rem Each day's files go into git whole; packed, the history keeps only
+rem what changed (a day's data is kilobytes, not megabytes on the disk).
+git gc --quiet >> "%LOG%" 2>&1
+rem The tops' small posters for the app, as packs in the GitHub release
+rem "posters" (posterpacks.py); uploaded again only when much is missing.
+rem A failure here leaves the published data as it is.
+set PYTHONIOENCODING=utf-8
+python posterpacks.py >> "%LOG%" 2>&1
+if errorlevel 1 echo Poster packs failed. >> "%LOG%"
 echo Done. >> "%LOG%"
 %NOTIFY% ok

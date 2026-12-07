@@ -4,3 +4,4 @@ cache/
 *.user
 logs/
 kp.key
+hardcover.key
